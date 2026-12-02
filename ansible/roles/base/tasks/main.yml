@@ -11,6 +11,21 @@
     state: present
     update_cache: true
     cache_valid_time: 3600
+- name: Ensure APT keyring directory exists
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: '0755'
+- name: Check Docker repository key
+  ansible.builtin.stat:
+    path: /etc/apt/keyrings/docker.asc
+  register: docker_key
+- name: Download Docker repository key when missing
+  ansible.builtin.get_url:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    dest: /etc/apt/keyrings/docker.asc
+    mode: '0644'
+  when: not docker_key.stat.exists
 - name: Add Docker official repository
   ansible.builtin.deb822_repository:
     name: docker
@@ -19,7 +34,7 @@
     suites: '{{ ansible_facts.distribution_release }}'
     components: [stable]
     architectures: [amd64]
-    signed_by: https://download.docker.com/linux/ubuntu/gpg
+    signed_by: /etc/apt/keyrings/docker.asc
     state: present
 - name: Install Docker Engine
   ansible.builtin.apt:
